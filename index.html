@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>閱讀筆記</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a1a;
+    --ink-light: #555;
+    --ink-muted: #999;
+    --paper: #f7f5f0;
+    --paper-warm: #efe9df;
+    --accent: #5c4a32;
+    --accent-light: #8c7355;
+    --line: #d8d0c4;
+    --tag-bg: #e8e2d8;
+    --danger: #8b3a3a;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 300;
+    line-height: 1.8;
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 60px 0 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  header h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 300;
+    font-size: 2rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+  }
+
+  header p {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.1em;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  #book-list { padding: 40px 0; }
+
+  .book-entry {
+    border-bottom: 1px solid var(--line);
+    padding: 36px 0;
+  }
+
+  .book-entry:last-child { border-bottom: none; }
+
+  .book-header {
+    cursor: pointer;
+  }
+
+  .book-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .book-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.05em;
+  }
+
+  .book-orig {
+    font-family: serif;
+    font-weight: 300;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .book-author { font-size: 0.8rem; color: var(--ink-muted); margin-bottom: 10px; }
+  .book-date { font-size: 0.75rem; color: var(--ink-muted); margin-left: auto; flex-shrink: 0; }
+
+  .book-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  .tag {
+    background: var(--tag-bg);
+    color: var(--accent-light);
+    font-size: 0.7rem;
+    padding: 2px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  .book-summary {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    line-height: 1.9;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .book-entry.expanded .book-summary {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+
+  .expand-icon {
+    margin-left: 6px;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+
+  .book-entry.expanded .expand-icon { transform: rotate(180deg); }
+
+  /* Entry actions */
+  .entry-actions {
+    display: none;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .book-entry.expanded .entry-actions { display: flex; }
+
+  .entry-btn {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .entry-btn:hover { border-color: var(--accent-light); color: var(--accent); }
+
+  .entry-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Notes */
+  .book-notes {
+    display: none;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .book-entry.expanded .book-notes { display: block; }
+
+  .note-block { margin-bottom: 28px; }
+
+  .note-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--accent-light);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .note-content { font-size: 0.88rem; color: var(--ink-light); line-height: 2; }
+  .note-content p { margin-bottom: 10px; }
+  .note-content p:last-child { margin-bottom: 0; }
+
+  .concept-list { list-style: none; padding: 0; }
+
+  .concept-list li {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--paper-warm);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .concept-list li:last-child { border-bottom: none; }
+
+  .concept-key {
+    color: var(--accent);
+    font-weight: 500;
+    min-width: 150px;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  .quote-block {
+    background: var(--paper-warm);
+    border-left: 2px solid var(--accent-light);
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 0.85rem;
+    color: var(--ink-light);
+    font-style: italic;
+    line-height: 2;
+  }
+
+  .status-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .status-read { background: #e0ead8; color: #4a7040; }
+  .status-reading { background: #dce8f0; color: #3a6080; }
+  .status-unread { background: var(--tag-bg); color: var(--ink-muted); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    padding: 9px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { border-color: var(--accent-light); color: var(--accent); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .btn-primary:hover { background: var(--accent-light); border-color: var(--accent-light); color: var(--paper); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,26,0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--paper);
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 40px;
+    margin: 20px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .modal-header h2 {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 400;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--accent-light);
+    margin-bottom: 6px;
+  }
+
+  .field input,
+  .field textarea,
+  .field select {
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 0.85rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.8;
+    border-radius: 0;
+  }
+
+  .field input:focus,
+  .field textarea:focus { border-color: var(--accent-light); }
+  .field textarea { resize: vertical; min-height: 100px; }
+
+  .field-hint {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  /* Concepts editor */
+  .concepts-editor { display: flex; flex-direction: column; gap: 8px; }
+
+  .concept-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .concept-row input:first-child { flex: 0 0 140px; }
+  .concept-row input:last-child { flex: 1; }
+
+  .concept-remove {
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 8px 4px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .concept-remove:hover { color: var(--danger); }
+
+  .add-concept-btn {
+    background: none;
+    border: 1px dashed var(--line);
+    color: var(--ink-muted);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 0.75rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    margin-top: 4px;
+    align-self: flex-start;
+  }
+
+  .add-concept-btn:hover { border-color: var(--accent-light); color: var(--accent); }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+    justify-content: flex-end;
+  }
+
+  /* Confirm dialog */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,26,0.55);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .confirm-overlay.open { display: flex; }
+
+  .confirm-box {
+    background: var(--paper);
+    padding: 32px;
+    max-width: 360px;
+    width: calc(100% - 40px);
+  }
+
+  .confirm-box p {
+    font-size: 0.9rem;
+    color: var(--ink-light);
+    margin-bottom: 24px;
+    line-height: 1.8;
+  }
+
+  .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--paper); }
+  .btn-danger:hover { opacity: 0.85; }
+
+  footer {
+    text-align: center;
+    padding: 40px 0 60px;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .empty-state {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>閱讀筆記</h1>
+  <p>串聯感受與思考的地方</p>
+</header>
+
+<div class="container">
+  <div id="book-list"></div>
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openModal(null)">＋ 新增書本</button>
+    <button class="btn" onclick="exportJSON()">匯出 JSON</button>
+    <label class="btn" style="cursor:pointer">匯入 JSON
+      <input type="file" accept=".json" style="display:none" onchange="importJSON(event)">
+    </label>
+  </div>
+</div>
+
+<footer>點擊書名展開筆記 · 感受先行，概念隨後</footer>
+
+<!-- Edit/Add Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">新增閱讀紀錄</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="field">
+      <label>書名</label>
+      <input type="text" id="f-title" placeholder="例：徬徨少年時">
+    </div>
+    <div class="field">
+      <label>原文書名（選填）</label>
+      <input type="text" id="f-orig" placeholder="例：Demian">
+    </div>
+    <div class="field">
+      <label>作者</label>
+      <input type="text" id="f-author" placeholder="例：Hermann Hesse">
+    </div>
+    <div class="field">
+      <label>閱讀狀態</label>
+      <select id="f-status">
+        <option value="read">已讀完</option>
+        <option value="reading">閱讀中</option>
+        <option value="unread">待讀</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>標籤（用逗號分隔）</label>
+      <input type="text" id="f-tags" placeholder="例：哲學、成長、榮格">
+    </div>
+    <div class="field">
+      <label>一句話摘要</label>
+      <input type="text" id="f-summary" placeholder="這本書對你來說是什麼？">
+    </div>
+    <div class="field">
+      <label>思考脈絡</label>
+      <textarea id="f-notes" placeholder="段落之間空一行。"></textarea>
+    </div>
+    <div class="field">
+      <label>個人感受</label>
+      <textarea id="f-personal" placeholder="跟自己生命連結的部分。"></textarea>
+    </div>
+    <div class="field">
+      <label>印象深刻的一句話（選填）</label>
+      <input type="text" id="f-quote">
+    </div>
+    <div class="field">
+      <label>串聯的概念</label>
+      <div class="concepts-editor" id="concepts-editor"></div>
+      <button class="add-concept-btn" onclick="addConceptRow()">＋ 新增概念</button>
+      <div class="field-hint">左欄：概念名稱　右欄：說明</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveBook()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="confirm-overlay" id="confirm">
+  <div class="confirm-box">
+    <p>確定要刪除這本書的紀錄嗎？這個動作無法復原。</p>
+    <div class="confirm-actions">
+      <button class="btn" onclick="closeConfirm()">取消</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">刪除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const INITIAL = [
+  {
+    id: 1,
+    title: '徬徨少年時',
+    originalTitle: 'Demian',
+    author: 'Hermann Hesse',
+    date: '2026-06',
+    status: 'read',
+    tags: ['成長', '心理', '榮格', '哲學小說', '自我'],
+    summary: '一個少年從循規蹈矩走向真實自我的內在旅程——不是找到答案，而是不再需要往外找。',
+    notes: `辛克萊一直在兩個世界之間撕裂：父母給的秩序井然的光明世界，和德米安引他看見的那個混沌、黑暗卻更完整的世界。整本書的主線只有一條：一個人怎麼從「活在別人給的世界裡」，走到「活在自己真實的內在裡」。
+
+最後德米安消失，辛克萊照鏡子看見的臉有點像德米安——嚮導內化了。他不再需要任何外在的引導，因為那個聲音已經是他自己的了。
+
+亞伯和該隱的翻轉是全書第一個震撼。德米安說該隱才是有力量的人，被弱者用神話污名化——這個詮釋打開了整本書的基調：所有「官方說法」都可以重新讀。
+
+艾娃夫人不是男女之間那種愛。辛克萊渴望的不是「跟她在一起」，而是「靠近她就感覺自己完整」。在她面前那個一直在撐著的自己可以放下來，什麼都不用做。`,
+    quote: '每個人的一生都是通往自己的道路。沒有人曾真正走過那條路，但每個人都必須自己去走。',
+    personal: `我以前也是循規蹈矩的人，是一板一眼的、比較不苟言笑的。但我越來越靠近自己，現在的我在大部分環境中都很能做自己。
+
+我在外工作能力不錯，很多事情由我來做，一群普通人裡面可以在PR80左右。但我內心也渴望一塊淨土——渴望有一段時間或某些行為甚至某段關係，讓我可以卸下這些。
+
+那個淨土的狀態不是切換，不是角色扮演，也不是逃離。是抵達。是沒有束縛的、遵從內在聲音和直覺的自己。那個管理層暫時不需要工作了，剩下的才是最底層的我。
+
+這跟艾娃夫人帶給辛克萊的感覺是同一個結構：在她面前他變得柔軟、甚至脆弱——一個在外面追尋掙扎對抗的男孩，在她面前什麼都不用做。
+
+我說的「第四種愛」就是這個——男性在關係裡渴望扮演被動、被包圍、甚至被征服的那一面。不是性別認同的問題，是心理上渴望的位置。社會給生理男性的框架太窄，讓這個渴望變得難以開口。
+
+對我來說獲得那塊淨土是一種充電。充完電還是同一個人出來，PR80也不是壓抑，就是我在世界裡運作的方式。兩個都是我，各有功能，互相補充。
+
+看這本書像是回頭看了一眼自己走過的地方。辛克萊花了整個青春期在找的狀態，我已經知道那個感覺是什麼了。我站的位置比他書末還要再往前一點。`,
+    concepts: [
+      { key: '阿尼瑪（Anima）', value: '男性內在被壓抑的女性面向，投射到外部對象上。渴望的不是那個人，而是自己沒有被允許擁有的狀態——柔軟、接納、渴望被包容。' },
+      { key: '個體化歷程', value: '榮格的核心概念。不是消滅某一面，是讓內在所有面向都能住在一起。辛克萊走的就是這條路，我也走過了。' },
+      { key: '第四種愛', value: '男性在關係裡渴望被動、被包圍、被征服的那一面。不是性別認同，是心理上渴望的位置。阿尼瑪壓抑的出口之一。' },
+      { key: '亞伯拉克薩斯', value: '善惡同體的神，不是二元對立，而是包含一切。對抗「光明才是好的」這個前提。' },
+      { key: '有記號的人', value: '不是宗教選民，而是願意承擔自己內在衝突、不逃進現成答案的人。更像是會思考的人。' },
+      { key: '哲學的方式', value: '感受先行，概念隨後。不是用理論解釋自己，而是先有真實感受，然後發現理論在描述同一件事。這個順序是對的。' }
+    ]
+  }
+];
+
+let books = [...INITIAL];
+let editingId = null;
+let deletingId = null;
+
+// ── Render ──────────────────────────────────────────────
+function statusLabel(s) {
+  const map = { read: ['status-read','已讀'], reading: ['status-reading','閱讀中'], unread: ['status-unread','待讀'] };
+  const [cls, txt] = map[s] || map.unread;
+  return `<span class="status-badge ${cls}">${txt}</span>`;
+}
+
+function nl2p(text) {
+  return text.split(/\n\n+/).map(p => `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+}
+
+function render() {
+  const list = document.getElementById('book-list');
+  if (!books.length) {
+    list.innerHTML = '<div class="empty-state">還沒有紀錄，新增第一本書吧。</div>';
+    return;
+  }
+  list.innerHTML = books.map(b => `
+    <div class="book-entry" id="entry-${b.id}">
+      <div class="book-header" onclick="toggle(${b.id})">
+        <div class="book-meta">
+          <span class="book-title">${b.title}${b.originalTitle ? ` <span class="book-orig">· ${b.originalTitle}</span>` : ''}</span>
+          ${statusLabel(b.status)}
+          <span class="book-date">${b.date}</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="book-author">${b.author || ''}</div>
+        <div class="book-tags">${(b.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <div class="book-summary">${b.summary||''}</div>
+      </div>
+
+      <div class="book-notes">
+        ${b.notes ? `<div class="note-block"><div class="note-label">思考脈絡</div><div class="note-content">${nl2p(b.notes)}</div></div>` : ''}
+        ${b.quote ? `<div class="quote-block">「${b.quote}」</div>` : ''}
+        ${b.concepts&&b.concepts.length ? `
+        <div class="note-block">
+          <div class="note-label">串聯的概念</div>
+          <ul class="concept-list">
+            ${b.concepts.map(c=>`<li><span class="concept-key">${c.key}</span><span>${c.value}</span></li>`).join('')}
+          </ul>
+        </div>` : ''}
+        ${b.personal ? `<div class="note-block"><div class="note-label">個人感受</div><div class="note-content">${nl2p(b.personal)}</div></div>` : ''}
+      </div>
+
+      <div class="entry-actions">
+        <button class="entry-btn" onclick="openModal(${b.id}); event.stopPropagation()">編輯</button>
+        <button class="entry-btn danger" onclick="askDelete(${b.id}); event.stopPropagation()">刪除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggle(id) {
+  document.getElementById(`entry-${id}`).classList.toggle('expanded');
+}
+
+// ── Modal ────────────────────────────────────────────────
+function addConceptRow(key='', value='') {
+  const editor = document.getElementById('concepts-editor');
+  const row = document.createElement('div');
+  row.className = 'concept-row';
+  row.innerHTML = `
+    <input type="text" placeholder="概念名稱" value="${key.replace(/"/g,'&quot;')}">
+    <input type="text" placeholder="說明" value="${value.replace(/"/g,'&quot;')}">
+    <button class="concept-remove" onclick="this.parentElement.remove()" title="移除">✕</button>
+  `;
+  editor.appendChild(row);
+}
+
+function openModal(id) {
+  editingId = id;
+  document.getElementById('modal-title').textContent = id ? '編輯紀錄' : '新增閱讀紀錄';
+  document.getElementById('concepts-editor').innerHTML = '';
+
+  if (id) {
+    const b = books.find(x => x.id === id);
+    if (!b) return;
+    document.getElementById('f-title').value = b.title || '';
+    document.getElementById('f-orig').value = b.originalTitle || '';
+    document.getElementById('f-author').value = b.author || '';
+    document.getElementById('f-status').value = b.status || 'read';
+    document.getElementById('f-tags').value = (b.tags||[]).join('、');
+    document.getElementById('f-summary').value = b.summary || '';
+    document.getElementById('f-notes').value = b.notes || '';
+    document.getElementById('f-personal').value = b.personal || '';
+    document.getElementById('f-quote').value = b.quote || '';
+    (b.concepts||[]).forEach(c => addConceptRow(c.key, c.value));
+  } else {
+    ['f-title','f-orig','f-author','f-tags','f-summary','f-notes','f-personal','f-quote']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-status').value = 'read';
+  }
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+function saveBook() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('請填入書名'); return; }
+
+  const tags = document.getElementById('f-tags').value
+    .split(/[，,、]/).map(t=>t.trim()).filter(Boolean);
+
+  const concepts = [...document.querySelectorAll('#concepts-editor .concept-row')].map(row => {
+    const inputs = row.querySelectorAll('input');
+    return { key: inputs[0].value.trim(), value: inputs[1].value.trim() };
+  }).filter(c => c.key);
+
+  if (editingId) {
+    const idx = books.findIndex(x => x.id === editingId);
+    if (idx !== -1) {
+      books[idx] = {
+        ...books[idx],
+        title,
+        originalTitle: document.getElementById('f-orig').value.trim(),
+        author: document.getElementById('f-author').value.trim(),
+        status: document.getElementById('f-status').value,
+        tags,
+        summary: document.getElementById('f-summary').value.trim(),
+        notes: document.getElementById('f-notes').value.trim(),
+        personal: document.getElementById('f-personal').value.trim(),
+        quote: document.getElementById('f-quote').value.trim(),
+        concepts
+      };
+    }
+  } else {
+    const now = new Date();
+    books.unshift({
+      id: Date.now(),
+      title,
+      originalTitle: document.getElementById('f-orig').value.trim(),
+      author: document.getElementById('f-author').value.trim(),
+      date: `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`,
+      status: document.getElementById('f-status').value,
+      tags, summary: document.getElementById('f-summary').value.trim(),
+      notes: document.getElementById('f-notes').value.trim(),
+      personal: document.getElementById('f-personal').value.trim(),
+      quote: document.getElementById('f-quote').value.trim(),
+      concepts
+    });
+  }
+
+  render();
+  closeModal();
+}
+
+// ── Delete ───────────────────────────────────────────────
+function askDelete(id) {
+  deletingId = id;
+  document.getElementById('confirm').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirm').classList.remove('open');
+  deletingId = null;
+}
+
+function confirmDelete() {
+  if (deletingId) {
+    books = books.filter(b => b.id !== deletingId);
+    render();
+  }
+  closeConfirm();
+}
+
+// ── Import / Export ──────────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reading-notes-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data)) throw new Error();
+      books = data;
+      render();
+    } catch {
+      alert('JSON 格式有問題，請確認是從這個頁面匯出的檔案。');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// Close modal on overlay click
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('confirm').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+render();
+</script>
+</body>
+</html>
